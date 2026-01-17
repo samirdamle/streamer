@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Streamer Client Demo</title>
+    <style>
+        body { font-family: sans-serif; padding: 2rem; max-width: 600px; margin: 0 auto; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+        #output { 
+            margin-top: 20px; 
+            background: #f4f4f4; 
+            padding: 1rem; 
+            border-radius: 4px; 
+            min-height: 150px;
+            border: 1px solid #ddd;
+        }
+        .item { padding: 5px; border-bottom: 1px solid #eee; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+    <h1>Streamer Client Demo</h1>
+    <p>Click below to stream data from the Node server.</p>
+    
+    <button id="btn">Start Streaming</button>
+    <div id="output">Waiting for stream...</div>
+
+    <script type="module">
+        // Importing from the built distribution file
+        // (Ensure you run 'npm run build' first!)
+        import { streamer } from '../../../dist/index.js'; 
+
+        const btn = document.getElementById('btn');
+        const out = document.getElementById('output');
+
+        btn.addEventListener('click', async () => {
+            out.innerHTML = '';
+            btn.disabled = true;
+            btn.textContent = 'Streaming...';
+
+            try {
+                // 1. Read from Stream: Fetch URL, return Iterator
+                const stream = streamer.read('http://localhost:3000/stream', { 
+                    buffer: false 
+                });
+
+                // 2. Consume Data: Loop through chunks as they arrive
+                for await (const chunk of stream) {
+                    // Decode raw bytes to string
+                    const text = new TextDecoder().decode(chunk);
+                    
+                    // Display raw chunk or parse it
+                    const div = document.createElement('div');
+                    div.className = 'item';
+                    div.textContent = 'Received Chunk: ' + text.trim();
+                    out.appendChild(div);
+                }
+                
+                const done = document.createElement('div');
+                done.textContent = 'Stream Complete ✅';
+                done.style.fontWeight = 'bold';
+                done.style.marginTop = '10px';
+                out.appendChild(done);
+
+            } catch (err) {
+                out.textContent = 'Error: ' + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Start Streaming';
+            }
+        });
+    </script>
+</body>
+</html>
